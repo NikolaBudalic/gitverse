@@ -25,7 +25,7 @@ Stop if the path, history, destination or pending changes are unexpected. Keep u
 
 ## Reviewing a change
 
-For documentation, follow relative links, read the rendered text and check examples against the specification. For code, run the relevant tests and the checks defined for the current milestone. The initial documentation-only workspace has no package scripts.
+For documentation, follow relative links, read the rendered text and check examples against the specification. For code, install with `pnpm install --frozen-lockfile` and run `pnpm verify`. To isolate a failure, run `pnpm format:check`, `pnpm lint`, `pnpm typecheck` or `pnpm build` separately. Check visible changes in a browser with `pnpm preview` after building.
 
 Stage only the intended paths, then review the index before committing.
 

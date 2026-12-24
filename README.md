@@ -12,8 +12,11 @@ Use Node.js 26.15.1 LTS and pnpm 11.25.0. The runtime is pinned in `.node-versio
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm verify
 pnpm dev
 ```
+
+`pnpm verify` checks formatting, runs type-aware lint and the TypeScript compiler, then builds `dist/`. Use `pnpm preview` to serve that build locally.
 
 Open the local URL printed by Vite. The page shows the GitVerse wordmark and a link to this repository.
 
