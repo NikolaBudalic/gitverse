@@ -4,7 +4,18 @@ GitVerse will help developers answer one question about a public GitHub reposito
 
 > If I change this file, which other files should I test?
 
-**Status** — The repository contains the project plan and contribution guidelines. There is no runnable application yet. See [Progress](docs/PROGRESS.md) for the latest checks.
+**Status** — The React shell is runnable. Repository analysis and the demo are still planned. See [Progress](docs/PROGRESS.md) for the latest checks.
+
+## Run locally
+
+Use Node.js 26.15.1 LTS and pnpm 11.25.0. The runtime is pinned in `.node-version` and `package.json`. pnpm downloads the project runtime on the first install.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open the local URL printed by Vite. The page shows the GitVerse wordmark and a link to this repository.
 
 ## A small example
 

@@ -1,0 +1,58 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: dark;
+  color: #f4f5fc;
+  background: #0b0d14;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  box-sizing: border-box;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  text-align: center;
+  padding: 32px 24px;
+  background: radial-gradient(ellipse at 50% 36%, #1d1932, transparent 60%);
+}
+
+h1 {
+  margin: 24px 0 8px;
+  font-size: clamp(3rem, 10vw, 5rem);
+  line-height: 1.1;
+  letter-spacing: -0.055em;
+}
+
+p {
+  margin: 0;
+  color: #b5bcd1;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+
+a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 32px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: #ac91ff;
+  color: #0b0d14;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+a:hover {
+  background: #c4b1ff;
+}
+
+a:focus-visible {
+  outline: 3px solid #59d9ea;
+  outline-offset: 4px;
+}
