@@ -1,0 +1,25 @@
+# Dependencies and local package caches
+node_modules/
+.pnpm-store/
+
+# Build output and test reports
+dist/
+.vite/
+coverage/
+playwright-report/
+test-results/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.local
+*.key
+*.pem
+
+# Logs and workstation files
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
