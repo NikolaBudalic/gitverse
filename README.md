@@ -16,9 +16,11 @@ pnpm verify
 pnpm dev
 ```
 
-`pnpm verify` checks formatting, runs type-aware lint and the TypeScript compiler, then builds `dist/`. Use `pnpm preview` to serve that build locally.
+`pnpm verify` checks formatting, runs type-aware lint and the TypeScript compiler, runs the Vitest suite, then builds `dist/`. Use `pnpm preview` to serve that build locally.
 
-Open the local URL printed by Vite. The page shows the GitVerse wordmark and a link to this repository.
+For the browser smoke test, run `pnpm exec playwright install --only-shell chromium` once after installing dependencies. Run `pnpm test:e2e` to rebuild the app and test it in headless Chromium. The test starts its own preview server on port 4173.
+
+For interactive development, open the local URL printed by Vite. The page shows the GitVerse wordmark and a link to this repository.
 
 ## A small example
 
