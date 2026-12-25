@@ -31,6 +31,8 @@ Imagine that `main.ts` imports both `view.ts` and `store.ts`. Both files import 
 
 These paths suggest where to test. An import alone cannot predict a runtime failure.
 
+See the [expected graph and sample files](tests/fixtures/README.md) and the [snapshot identity decision](docs/decisions/0001-snapshot-identity.md). Run `pnpm test src/domain` to check every file ordering.
+
 ## Planned scope
 
 Version 1 will offer a built-in demo and a browser-based explorer for public repositories. A 3D city, graph and list will share the same analysis. GitVerse will parse JavaScript, JSX, TypeScript and TSX without executing imported code. It will show other files structurally and flag incomplete results.
