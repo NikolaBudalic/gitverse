@@ -13,6 +13,7 @@
     }
   },
   "scripts": {
+    "prepare": "husky",
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "vite build",
@@ -28,6 +29,8 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
     "@testing-library/dom": "10.4.2",
@@ -38,7 +41,9 @@
     "@vitejs/plugin-react": "6.4.0",
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
+    "husky": "9.1.7",
     "jsdom": "31.3.0",
+    "lint-staged": "17.7.1",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",
