@@ -17,7 +17,7 @@
     "typecheck": "tsc --noEmit",
     "build": "vite build",
     "preview": "vite preview",
-    "format:check": "prettier --check \"tests/**/*.ts\" \"src/**/*.{ts,tsx,css}\" \"*.config.{ts,js}\" index.html package.json tsconfig.json pnpm-workspace.yaml",
+    "format:check": "prettier --check \"tests/**/*.ts\" \"src/**/*.{ts,tsx,css}\" \"*.config.{ts,js}\" index.html package.json tsconfig.json pnpm-workspace.yaml .github/workflows/checks.yml .github/pull_request_template.md",
     "lint": "eslint . --max-warnings 0",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "test": "vitest run",
