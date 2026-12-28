@@ -1,0 +1,8 @@
+import type { FileType } from "../domain/city";
+
+export const palette: Record<FileType, string> = {
+  ts: "#9382ff",
+  tsx: "#59d9ea",
+  js: "#ffc464",
+  jsx: "#fc88bf",
+};
