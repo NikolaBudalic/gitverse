@@ -4,7 +4,7 @@ GitVerse will help developers answer one question about a public GitHub reposito
 
 > If I change this file, which other files should I test?
 
-**Status** — The React shell is runnable. Repository analysis and the demo are still planned. See [Progress](docs/PROGRESS.md) for the latest checks.
+**Status** — The React shell is runnable. A [GitHub adapter](docs/decisions/0002-public-revision-budget.md) can pin a public revision and estimate the cost of reading its sources. The browser interface does not yet call the adapter or analyze repositories. See [Progress](docs/PROGRESS.md) for the latest checks.
 
 ## Run locally
 
