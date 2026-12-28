@@ -4,7 +4,7 @@ GitVerse will help developers answer one question about a public GitHub reposito
 
 > If I change this file, which other files should I test?
 
-**Status** — The React shell is runnable. A [GitHub adapter](docs/decisions/0002-public-revision-budget.md) can pin a public revision and estimate the cost of reading its sources. The browser interface does not yet call the adapter or analyze repositories. See [Progress](docs/PROGRESS.md) for the latest checks.
+**Status** — The interactive 3D prototype renders 100, 1,000 or 5,000 generated files. A [GitHub adapter](docs/decisions/0002-public-revision-budget.md) can pin a public revision and estimate the cost of reading its sources. The browser interface does not yet call the adapter or analyze repositories. See [Progress](docs/PROGRESS.md) for the latest checks.
 
 ## Run locally
 
@@ -20,7 +20,15 @@ pnpm dev
 
 For the browser smoke test, run `pnpm exec playwright install --only-shell chromium` once after installing dependencies. Run `pnpm test:e2e` to rebuild the app and test it in headless Chromium. The test starts its own preview server on port 4173.
 
-For interactive development, open the local URL printed by Vite. The page shows the GitVerse wordmark and a link to this repository.
+## Explore the prototype
+
+Open the local URL printed by Vite. Each building represents one synthetic file. The roof colour identifies the extension. Height increases logarithmically with the line count, and the footprint grows with the number of functions. Both have upper limits.
+
+- Drag to orbit, right-drag to pan and scroll to zoom. On a touch screen, drag with one finger or pinch with two.
+- Tab to the canvas and pan with the arrow keys. The camera buttons rotate, zoom and reset the view. Press `R` to reset from anywhere in the scene.
+- Choose **File list** to read the same paths and counts in pages of 25. This view opens automatically if WebGL 2 is unavailable or the context is lost.
+
+Run `pnpm benchmark` after installing Playwright Chromium to measure three camera sweeps per city size. See the [measurement method and results](docs/decisions/0003-instanced-city.md).
 
 ## A small example
 
