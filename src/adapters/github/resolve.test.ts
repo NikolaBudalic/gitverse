@@ -138,3 +138,164 @@ test.each([
     expect(transport).toHaveBeenCalledTimes(data.length);
   },
 );
+
+test.each([0, 10])(
+  "stops immediately with %i requests remaining",
+  async (remaining) => {
+    const transport = responses(json(metadata, remaining));
+    await expect(
+      resolvePublicRepository(target, { transport }),
+    ).rejects.toMatchObject({
+      kind: "quota",
+      step: "branch",
+      requests: 1,
+      quota: { remaining, resetAtEpochSeconds: 1800000000 },
+    });
+    expect(transport).toHaveBeenCalledTimes(1);
+  },
+);
+
+test("rechecks the reserve before fetching a tree", async () => {
+  const transport = responses(json(metadata, 11), json(branch, 10));
+  await expect(
+    resolvePublicRepository(target, { transport }),
+  ).rejects.toMatchObject({
+    kind: "quota",
+    step: "tree",
+    requests: 2,
+  });
+  expect(transport).toHaveBeenCalledTimes(2);
+});
+
+test.each([null, "-1", "12bad"])(
+  "does not assume a fresh quota for %s",
+  async (value) => {
+    const response = Response.json(metadata);
+    if (value !== null) response.headers.set("x-ratelimit-remaining", value);
+    const transport = responses(response);
+    await expect(
+      resolvePublicRepository(target, { transport }),
+    ).rejects.toMatchObject({
+      kind: "unknown-quota",
+      quota: { remaining: null },
+      requests: 1,
+    });
+    expect(transport).toHaveBeenCalledTimes(1);
+  },
+);
+
+test.each([
+  { status: 403, remaining: 0, message: "Forbidden", kind: "quota" },
+  {
+    status: 403,
+    remaining: 23,
+    message: "Secondary rate limit",
+    kind: "quota",
+  },
+  { status: 403, remaining: 23, message: "Forbidden", kind: "denied" },
+  { status: 404, remaining: 23, message: "Not Found", kind: "not-found" },
+  {
+    status: 409,
+    remaining: 23,
+    message: "Git Repository is empty.",
+    kind: "empty",
+  },
+  { status: 503, remaining: 23, message: "Unavailable", kind: "http" },
+])(
+  "reports $status ($kind) at the branch step without retrying",
+  async ({ status, remaining, message, kind }) => {
+    const transport = responses(
+      json(metadata),
+      json({ message }, remaining, status),
+    );
+    await expect(
+      resolvePublicRepository(target, { transport }),
+    ).rejects.toMatchObject({
+      kind,
+      status,
+      step: "branch",
+      requests: 2,
+      quota: { remaining },
+    });
+    expect(transport).toHaveBeenCalledTimes(2);
+  },
+);
+
+test("preserves retry timing on a 429 without waiting or retrying", async () => {
+  const response = json({ message: "Slow down" }, 53, 429);
+  response.headers.set("retry-after", "45");
+  const transport = responses(response);
+  await expect(
+    resolvePublicRepository(target, { transport }),
+  ).rejects.toMatchObject({
+    kind: "quota",
+    status: 429,
+    quota: {
+      remaining: 53,
+      retryAfterSeconds: 45,
+      resetAtEpochSeconds: 1800000000,
+    },
+  });
+  expect(transport).toHaveBeenCalledTimes(1);
+});
+
+test("keeps a truncated tree usable without promising all sources fit", async () => {
+  const transport = responses(
+    json(metadata),
+    json(branch),
+    json({ ...tree, truncated: true }, 21),
+  );
+  const result = await resolvePublicRepository(target, { transport });
+  expect(result.treeTruncated).toBe(true);
+  expect(result.entries).toEqual([blob]);
+  expect(result.estimate).toMatchObject({
+    sourceFiles: 1,
+    blobRequests: 1,
+    availableRequests: 11,
+    knownBytes: 200,
+    canFetchAll: false,
+  });
+  expect(transport).toHaveBeenCalledTimes(3);
+});
+
+test("returns a valid tree even if the last request uses up the budget", async () => {
+  const transport = responses(
+    json(metadata, 12),
+    json(branch, 11),
+    json(tree, 10),
+  );
+  const result = await resolvePublicRepository(target, { transport });
+  expect(result.treeTruncated).toBe(false);
+  expect(result.estimate).toMatchObject({
+    availableRequests: 0,
+    canFetchAll: false,
+  });
+  expect(transport).toHaveBeenCalledTimes(3);
+});
+
+test("a failed network call is distinct from an HTTP response", async () => {
+  const transport = responses().mockRejectedValueOnce(new TypeError("offline"));
+  await expect(
+    resolvePublicRepository(target, { transport }),
+  ).rejects.toMatchObject({
+    kind: "network",
+    step: "metadata",
+    requests: 1,
+  });
+  expect(transport).toHaveBeenCalledTimes(1);
+});
+
+test("ignores a late response after cancellation and sends no further requests", async () => {
+  const controller = new AbortController();
+  const transport = responses().mockImplementationOnce((_, init) => {
+    expect(init.signal).toBe(controller.signal);
+    controller.abort();
+    return Promise.resolve(json(metadata));
+  });
+  await expect(
+    resolvePublicRepository(target, { transport, signal: controller.signal }),
+  ).rejects.toMatchObject({
+    name: "AbortError",
+  });
+  expect(transport).toHaveBeenCalledTimes(1);
+});
