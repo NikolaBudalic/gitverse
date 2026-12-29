@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useLayoutEffect, useRef } from "react";
 import type { Building } from "../domain/city";
 import { palette, samplePalette } from "../scene/palette";
 
@@ -13,6 +13,10 @@ export function FileList({
   selected: string | null;
   onSelect: ((path: string) => void) | undefined;
 }) {
+  const selectedButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    selectedButton.current?.scrollIntoView({ block: "nearest" });
+  }, [selected]);
   const [start, setStart] = useState(0);
   const end = Math.min(start + pageSize, files.length);
   return (
@@ -47,6 +51,7 @@ export function FileList({
               <td>
                 {onSelect ? (
                   <button
+                    ref={selected === file.path ? selectedButton : null}
                     className="file-link"
                     aria-pressed={selected === file.path}
                     onClick={() => onSelect(file.path)}

@@ -1,11 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
-import {
-  Canvas,
-  useFrame,
-  useThree,
-  type ThreeEvent,
-} from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Color, InstancedMesh, Matrix4, NoColorSpace, Vector3 } from "three";
+import { usePicking } from "./usePicking";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { blockPitch, type City } from "../domain/city";
 import { palette, samplePalette } from "./palette";
@@ -139,6 +135,8 @@ function Blocks({ city, sample, selected, onSelect }: Props) {
     [city, sample, active],
   );
   const towers = useRef<InstancedMesh>(null);
+  const { camera, gl } = useThree();
+  usePicking(gl.domElement, camera, towers, sample ? city : null, onSelect);
   useLayoutEffect(() => {
     const mesh = towers.current;
     if (!mesh) return;
@@ -170,21 +168,6 @@ function Blocks({ city, sample, selected, onSelect }: Props) {
       </mesh>
       <instancedMesh
         ref={towers}
-        {...(sample
-          ? {
-              onClick: (event: ThreeEvent<MouseEvent>) => {
-                event.stopPropagation();
-                if (
-                  event.delta > 4 ||
-                  event.button !== 0 ||
-                  event.instanceId === undefined
-                )
-                  return;
-                const file = city.buildings[event.instanceId];
-                if (file) onSelect(file.path);
-              },
-            }
-          : {})}
         args={[undefined, undefined, city.buildings.length]}
       >
         <boxGeometry />

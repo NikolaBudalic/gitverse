@@ -649,6 +649,22 @@ td i {
   .workbench {
     display: block;
   }
+  .workbench:has(.listing) {
+    display: grid;
+    grid-template-columns: 100%;
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: calc(100dvh - 56px);
+  }
+  .workbench .listing {
+    min-height: 0;
+    overflow: auto;
+  }
+  .workbench:has(.listing) .inspector.open {
+    position: static;
+    width: 100%;
+    max-height: 45dvh;
+    border-radius: 16px 16px 0 0;
+  }
   .inspector {
     display: none;
   }
@@ -699,6 +715,9 @@ td i {
   }
 }
 @media (max-width: 700px) {
+  .workbench:has(.listing) {
+    height: calc(100dvh - 104px);
+  }
   .workbench .options {
     display: grid;
     gap: 8px;

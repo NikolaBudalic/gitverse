@@ -6,7 +6,8 @@ interface InspectorProps {
   snapshot: RepositorySnapshot;
   buildings: readonly Building[];
   selected: string | null;
-  onSelect: (path: string | null) => void;
+  onSelect: (path: string) => void;
+  onDismiss: () => void;
 }
 
 export function Inspector({
@@ -14,6 +15,7 @@ export function Inspector({
   buildings,
   selected,
   onSelect,
+  onDismiss,
 }: InspectorProps) {
   const file = buildings.find((b) => b.path === selected);
   const metadata = snapshot.files.find((f) => f.id === selected);
@@ -61,7 +63,7 @@ export function Inspector({
             <h3>{file.path}</h3>
             <button
               aria-label="Close file details"
-              onClick={() => onSelect(null)}
+              onClick={onDismiss}
               title="Close (Esc)"
             >
               <Icon name="close" />

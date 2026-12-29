@@ -65,14 +65,23 @@ export function App() {
     },
     [project],
   );
+  const workspace = useRef<HTMLDivElement>(null);
+  const dismiss = useCallback(() => {
+    const button = workspace.current?.querySelector<HTMLButtonElement>(
+      '.file-link[aria-pressed="true"],.directory button[aria-pressed="true"]',
+    );
+    if (button?.getClientRects().length) button.focus();
+    else workspace.current?.querySelector("canvas")?.focus();
+    select(null);
+  }, [select]);
   useEffect(() => {
     if (!selected) return;
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") select(null);
+      if (event.key === "Escape") dismiss();
     };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [select, selected]);
+  }, [dismiss, selected]);
   const [available, setAvailable] = useState(supportsGraphics);
   const [list, setList] = useState(false);
   const onLost = useCallback(() => setAvailable(false), []);
@@ -113,7 +122,7 @@ export function App() {
         </div>
       </header>
 
-      <div className={snapshot ? "workbench" : "generated"}>
+      <div ref={workspace} className={snapshot ? "workbench" : "generated"}>
         <section
           className={showList ? "listing" : "explorer"}
           aria-label={snapshot?.revision.repository ?? "Generated repository"}
@@ -266,6 +275,7 @@ export function App() {
         </section>
         {snapshot && (
           <Inspector
+            onDismiss={dismiss}
             snapshot={snapshot}
             buildings={city.buildings}
             selected={selected}

@@ -116,6 +116,7 @@ test("a small screen shows the file path and identifies a partial snapshot", asy
   await expect(details).toContainText("./absent");
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(320);
 });
+
 test("the sample inspector also works without graphics or remote requests", async ({
   page,
 }) => {
@@ -142,4 +143,78 @@ test("the sample inspector also works without graphics or remote requests", asyn
   await expect(details).toHaveCount(0);
   await expect(page.locator("canvas")).toHaveCount(0);
   expect(remote).toEqual([]);
+});
+
+test("a drag back to the same roof or a reload during a press cannot select", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.locator(".roof-labels span:visible")).toHaveCount(5);
+  const details = page.getByRole("region", { name: "File details" });
+  await page.mouse.move(560, 350);
+  await page.mouse.down();
+  await page.mouse.move(630, 350, { steps: 5 });
+  await page.mouse.move(560, 350, { steps: 5 });
+  await page.mouse.up();
+  await expect(details).toHaveCount(0);
+  await page.mouse.down();
+  await page
+    .getByRole("button", { name: "Reload sample" })
+    .evaluate((button) => {
+      if (button instanceof HTMLButtonElement) button.click();
+    });
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
+  await page.mouse.up();
+  await expect(details).toHaveCount(0);
+  await page.mouse.click(560, 350);
+  await expect(
+    details.getByRole("heading", { name: "store.ts" }),
+  ).toBeVisible();
+});
+
+test("the small-screen inspector keeps keyboard focus visible and restores it on close", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "File list" }).click();
+  const file = page.getByRole("button", { name: "config.ts" });
+  await file.press("Enter");
+  await expect(
+    page.getByRole("region", { name: "File details" }),
+  ).toBeVisible();
+  for (const name of [
+    "config.ts",
+    "lonely.ts",
+    "main.ts",
+    "store.ts",
+    "view.ts",
+    "Close file details",
+  ]) {
+    const button = page.getByRole("button", { name });
+    await expect(button).toBeFocused();
+    await expect
+      .poll(() =>
+        button.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return el.contains(
+            document.elementFromPoint(
+              r.left + r.width / 2,
+              r.top + r.height / 2,
+            ),
+          );
+        }),
+      )
+      .toBe(true);
+    if (name !== "Close file details") await page.keyboard.press("Tab");
+  }
+  await page.keyboard.press("Enter");
+  await expect(file).toBeFocused();
+  await expect(file).toBeInViewport();
 });
