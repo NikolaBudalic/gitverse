@@ -4,7 +4,7 @@ GitVerse will help developers answer one question about a public GitHub reposito
 
 > If I change this file, which other files should I test?
 
-**Status** — The interactive 3D prototype renders 100, 1,000 or 5,000 generated files. A [GitHub adapter](docs/decisions/0002-public-revision-budget.md) can pin a public revision and estimate the cost of reading its sources. The browser interface does not yet call the adapter or analyze repositories. See [Progress](docs/PROGRESS.md) for the latest checks.
+**Status** — The 3D prototype opens an offline five-file example with a file inspector. It also renders 100, 1,000 or 5,000 generated files. A [GitHub adapter](docs/decisions/0002-public-revision-budget.md) can pin a public revision and estimate the cost of reading its sources. The browser interface does not yet call the adapter or analyze repositories. See [Progress](docs/PROGRESS.md) for the latest checks.
 
 ## Run locally
 
@@ -22,7 +22,11 @@ For the browser smoke test, run `pnpm exec playwright install --only-shell chrom
 
 ## Explore the prototype
 
-Open the local URL printed by Vite. Each building represents one synthetic file. The roof colour identifies the extension. Height increases logarithmically with the line count, and the footprint grows with the number of functions. Both have upper limits.
+Open the local URL printed by Vite. The **Demo** opens `demo/counter`. Click a building or choose a path in **File list**. For example, `config.ts` imports `store.ts` and is imported by `store.ts` and `view.ts`. The inspector shows direct relationships only. Press Escape or use the close button to clear the selection.
+
+Use the revision selector to try `alias-v1` or `missing-v1`. The latter reports a partial result and shows the unresolved specifier on `missing.js`. Reloading the sample or changing datasets clears the selection. The numbered presets are generated performance fixtures. Return to **Demo** for file inspection.
+
+Each building represents one synthetic file. The roof colour identifies the extension. Height increases logarithmically with the line count, and the footprint grows with the number of functions. Both have upper limits.
 
 - Drag to orbit, right-drag to pan and scroll to zoom. On a touch screen, drag with one finger or pinch with two.
 - Tab to the canvas and pan with the arrow keys. The camera buttons rotate, zoom and reset the view. Press `R` to reset from anywhere in the scene.
@@ -39,7 +43,7 @@ Imagine that `main.ts` imports both `view.ts` and `store.ts`. Both files import 
 
 These paths suggest where to test. An import alone cannot predict a runtime failure.
 
-See the [expected graph and sample files](tests/fixtures/README.md) and the [snapshot identity decision](docs/decisions/0001-snapshot-identity.md). Run `pnpm test src/domain` to check every file ordering.
+See the [demo design and budgets](docs/decisions/0004-demo-selection.md), [expected graph and sample files](tests/fixtures/README.md), and the [snapshot identity decision](docs/decisions/0001-snapshot-identity.md). Run `pnpm test src/domain src/demo` to check every file ordering.
 
 ## Planned scope
 

@@ -2,7 +2,7 @@
 
 ## Boundaries
 
-One Vite SPA with strict TypeScript. src/app composes screens. src/features owns home, explorer, timeline, settings and exports. src/domain owns pure snapshot, graph, impact, metrics, history and layout logic. src/adapters owns GitHub, validation and browser storage. src/workers adapts parsing and layout jobs. src/scene owns geometry and camera. src/ui owns presentational controls. tests/fixtures and tests/e2e hold synthetic cases. Create directories only as needed. Domain never imports React, storage, network or Three. Validate boundaries with lint rules and optionally Dependency Cruiser.
+One Vite SPA with strict TypeScript. src/app composes screens. src/features owns home, explorer, timeline, settings and exports. src/domain owns pure snapshot, graph, impact, metrics, history and layout logic. src/adapters owns GitHub, validation and browser storage. src/workers adapts parsing and layout jobs. src/scene owns geometry and camera. src/ui owns presentational controls. src/demo owns the shared offline example and its loader. tests/fixtures documents the synthetic cases. tests/e2e holds browser flows. Create directories only as needed. Domain never imports React, storage, network or Three. Validate boundaries with lint rules and optionally Dependency Cruiser.
 
 Data path • validated address → revision → bounded tree → selected blobs → worker → immutable analysis → layout → city, list, graph and dashboard. Assign a generation ID to each load. Abort the previous load and ignore stale worker replies. Keep camera and frame state outside React rerenders. Dispose geometries, materials, listeners, animation loops and workers. Reuse instance buffers. No per-frame graph rebuilds.
 
