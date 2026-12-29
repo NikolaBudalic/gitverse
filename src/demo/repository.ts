@@ -1,9 +1,11 @@
-import type { SnapshotInput } from "../../src/domain/snapshot";
+import type { SnapshotInput } from "../domain/snapshot";
 
-type Variant = "core" | "alias" | "missing";
+export const variants = ["core", "alias", "missing"] as const;
+export type Variant = (typeof variants)[number];
 
 function sourceFile(
   path: string,
+  functions: number,
   source: string,
   localImports: readonly string[] = [],
   unresolvedImports: readonly string[] = [],
@@ -11,6 +13,7 @@ function sourceFile(
   return {
     path,
     source,
+    functions,
     byteSize: new TextEncoder().encode(source).length,
     status: "parsed" as const,
     localImports,
@@ -18,11 +21,12 @@ function sourceFile(
   };
 }
 
-// Import results are hand-authored. The fixture never executes the source.
+// Function counts and import results are hand-authored. The fixture never executes the source.
 export function sampleRepository(variant: Variant = "core") {
   const files = [
     sourceFile(
       "main.ts",
+      0,
       `import { render } from "./view";
 import { getCount } from "./store";
 
@@ -32,6 +36,7 @@ export const display = render(getCount());
     ),
     sourceFile(
       "view.ts",
+      1,
       `import { limit } from "./config";
 
 export function render(count: number): string {
@@ -42,6 +47,7 @@ export function render(count: number): string {
     ),
     sourceFile(
       "store.ts",
+      2,
       `import { limit } from "./config";
 
 let count = 0;
@@ -58,6 +64,7 @@ export function increment(): void {
     ),
     sourceFile(
       "config.ts",
+      1,
       `import { getCount } from "./store";
 
 export const limit = 10;
@@ -68,13 +75,14 @@ export function isFull(): boolean {
 `,
       ["store.ts"],
     ),
-    sourceFile("lonely.ts", 'export const message = "Café";\n'),
+    sourceFile("lonely.ts", 0, 'export const message = "Café";\n'),
   ];
 
   if (variant === "alias") {
     files.push(
       sourceFile(
         "alias.js",
+        0,
         'import { limit } from "@/config";\nexport const max = limit;\n',
         ["config.ts"],
       ),
@@ -82,7 +90,7 @@ export function isFull(): boolean {
   }
   if (variant === "missing") {
     files.push(
-      sourceFile("missing.js", 'import "./absent";\n', [], ["./absent"]),
+      sourceFile("missing.js", 0, 'import "./absent";\n', [], ["./absent"]),
     );
   }
 

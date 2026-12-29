@@ -1,7 +1,7 @@
 import ts from "typescript";
 import { expect, test } from "vitest";
-import { sampleRepository } from "../../tests/fixtures/repository";
-import { createSnapshot } from "./snapshot";
+import { sampleRepository } from "./repository";
+import { createSnapshot } from "../domain/snapshot";
 
 const coreEdges = [
   { from: "config.ts", to: "store.ts" },
@@ -105,6 +105,15 @@ test.each(["core", "alias", "missing"] as const)(
       paths,
     };
     for (const file of files) {
+      const source = ts.createSourceFile(
+        file.path,
+        file.source,
+        ts.ScriptTarget.Latest,
+      );
+      expect(
+        source.statements.filter(ts.isFunctionDeclaration),
+        file.path,
+      ).toHaveLength(file.functions);
       const local: string[] = [];
       const missing: string[] = [];
       const { importedFiles } = ts.preProcessFile(file.source);

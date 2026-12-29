@@ -59,6 +59,8 @@ test("one instanced draw covers every file and camera commands redraw on demand"
   });
   await page.goto("/");
   const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-instances", "5");
+  await page.getByRole("button", { name: "1,000", exact: true }).click();
   await expect(canvas).toHaveAttribute("data-instances", "1000");
   await page.getByRole("button", { name: "5,000" }).click();
   await expect(canvas).toHaveAttribute("data-instances", "5000");
