@@ -1,4 +1,6 @@
 const paths = {
+  close: "M6 6l12 12M18 6 6 18",
+  reload: "M3 9V4m0 5h5M3 9a9 9 0 0 1 17-1M21 15v5m0-5h-5m5 0a9 9 0 0 1-17 1",
   cube: "m12 2 9 5v10l-9 5-9-5V7z M3 7l9 5 9-5M12 12v10",
   list: "M4 5h1M4 12h1M4 19h1M9 5h12M9 12h12M9 19h12",
   out: "M6 18 18 6M6 6h12v12",

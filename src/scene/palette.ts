@@ -6,3 +6,6 @@ export const palette: Record<FileType, string> = {
   js: "#ffc464",
   jsx: "#fc88bf",
 };
+
+// Reserve amber for selected buildings in the interactive sample.
+export const samplePalette = { ...palette, js: "#59d9ea" };

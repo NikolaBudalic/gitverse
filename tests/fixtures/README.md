@@ -1,6 +1,6 @@
 # Counter fixture
 
-[The in-memory repository](repository.ts) supplies synthetic source strings and hand-authored import results. All paths are relative to the root of `demo/counter`. The tests use TypeScript with an in-memory file host to check the annotations. The application does not parse or execute these files.
+[The in-memory repository](../../src/demo/repository.ts) supplies synthetic source strings and hand-authored function counts and import results. All paths are relative to the root of `demo/counter`. The tests use TypeScript with an in-memory file host to check the annotations. The application does not parse or execute these files.
 
 ## Expected graph for `core-v1`
 
@@ -31,4 +31,4 @@ Both variants keep the five core files and all five original edges.
 | `alias-v1`   |           6 |      6 |     6 |          0 | Yes      |         720 |
 | `missing-v1` |           6 |      6 |     5 |          1 | No       |         720 |
 
-All three trees are untruncated, with zero skipped files and zero parse failures. Each ordering must produce the same serialized snapshot for its revision. Run `pnpm test src/domain` to check the model and these fixtures.
+All three trees are untruncated, with zero skipped files and zero parse failures. Each ordering must produce the same serialized snapshot for its revision. Run `pnpm test src/domain src/demo` to check the model and these fixtures.
