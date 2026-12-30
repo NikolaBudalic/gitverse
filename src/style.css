@@ -1,24 +1,9 @@
 :root {
-  font-family: system-ui, sans-serif;
-  color-scheme: dark;
-  color: #f4f5fc;
-  background: #0b0d14;
-  --muted: #b5bcd1;
-  --violet: #ac91ff;
-  --line: #32374b;
+  --muted: var(--color-secondary);
+  --violet: var(--color-primary);
+  --line: var(--color-stroke);
   --surface: rgba(21, 24, 36, 0.94);
   --gutter: clamp(16px, 2.5vw, 40px);
-}
-* {
-  box-sizing: border-box;
-}
-body,
-h1,
-h2,
-h3,
-p,
-ul {
-  margin: 0;
 }
 button,
 a {
@@ -47,7 +32,7 @@ button:disabled {
   opacity: 0.55;
 }
 :focus-visible {
-  outline: 3px solid #59d9ea;
+  outline: 3px solid var(--color-focus);
   outline-offset: -3px;
 }
 header {

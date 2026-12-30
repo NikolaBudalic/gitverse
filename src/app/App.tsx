@@ -15,7 +15,7 @@ import { Inspector } from "./Inspector";
 import type { Command } from "../scene/CityView";
 import { palette, samplePalette } from "../scene/palette";
 import { FileList } from "./FileList";
-import { Icon } from "./Icon";
+import { Icon } from "../ui/Icon";
 
 const CityView = lazy(() => import("../scene/CityView"));
 
