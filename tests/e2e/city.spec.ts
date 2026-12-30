@@ -9,9 +9,9 @@ test("the text view works without WebGL and resets when the file count changes",
       value: undefined,
     });
   });
-  await page.goto("/");
+  await page.goto("/demo");
   const tabs = page.getByRole("group", { name: "View", exact: true });
-  const link = page.getByRole("link");
+  const link = page.getByRole("link", { name: "View project on GitHub" });
   expect(
     await tabs.evaluate((element) => element.getBoundingClientRect().right),
   ).toBe(
@@ -57,7 +57,7 @@ test("one instanced draw covers every file and camera commands redraw on demand"
       }
     };
   });
-  await page.goto("/");
+  await page.goto("/demo");
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-instances", "5");
   await page.getByRole("button", { name: "1,000", exact: true }).click();

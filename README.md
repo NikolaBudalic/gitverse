@@ -4,7 +4,7 @@ GitVerse will help developers answer one question about a public GitHub reposito
 
 > If I change this file, which other files should I test?
 
-**Status** — The 3D prototype opens an offline five-file example with a file inspector. It also renders 100, 1,000 or 5,000 generated files. A [GitHub adapter](docs/decisions/0002-public-revision-budget.md) can pin a public revision and estimate the cost of reading its sources. The browser interface does not yet call the adapter or analyze repositories. See [Progress](docs/PROGRESS.md) for the latest checks.
+**Status** — The 3D prototype opens an offline five-file example with a file inspector. It also renders 100, 1,000 or 5,000 generated files. A [GitHub adapter](docs/decisions/0002-public-revision-budget.md) can pin a public revision and estimate the cost of reading its sources. The home page uses the adapter to preview a public repository. Live source analysis is still planned. See [Progress](docs/PROGRESS.md) for the latest checks.
 
 ## Run locally
 
@@ -22,7 +22,12 @@ For the browser smoke test, run `pnpm exec playwright install --only-shell chrom
 
 ## Explore the prototype
 
-Open the local URL printed by Vite. The **Demo** opens `demo/counter`. Click a building or choose a path in **File list**. For example, `config.ts` imports `store.ts` and is imported by `store.ts` and `view.ts`. The inspector shows direct relationships only. Press Escape or use the close button to clear the selection.
+Open the local URL printed by Vite. The home page illustrates three sample files. Select a file label to see its direct imports. The illustration needs no WebGL.
+
+- **Explore Repository** accepts a public URL such as `https://github.com/NikolaBudalic/gitverse`. The `/explore` page makes up to three anonymous GitHub API reads for the default branch, pinned revision and tree. It reports source counts and warns if GitHub returns a partial tree. It does not download source files or build a city for that URL.
+- **Try Demo** opens the built-in `demo/counter` project at `/demo` without contacting GitHub. The 3D renderer loads only when this view needs it. Use the GitVerse logo to go home.
+
+**In the demo** — Click a building or choose a path in **File list**. For example, `config.ts` imports `store.ts` and is imported by `store.ts` and `view.ts`. The inspector shows direct relationships only. Press Escape or use the close button to clear the selection.
 
 Use the revision selector to try `alias-v1` or `missing-v1`. The latter reports a partial result and shows the unresolved specifier on `missing.js`. Reloading the sample or changing datasets clears the selection. The numbered presets are generated performance fixtures. Return to **Demo** for file inspection.
 

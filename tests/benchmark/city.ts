@@ -3,7 +3,7 @@ import { chromium, type Page } from "@playwright/test";
 import { preview } from "vite";
 
 const viewport = { width: 1440, height: 900 };
-const url = "http://127.0.0.1:4174";
+const url = "http://127.0.0.1:4174/demo";
 const sizes = [100, 1000, 5000];
 
 async function sweep(page: Page, files: number) {

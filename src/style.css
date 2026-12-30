@@ -62,7 +62,11 @@ h1 {
   line-height: 1;
   letter-spacing: -0.055em;
 }
-a {
+.brand {
+  color: var(--color-foreground);
+  justify-self: start;
+}
+header a:not(.brand) {
   grid-column: 3;
   grid-row: 1;
   justify-self: end;
@@ -301,7 +305,7 @@ td i {
     grid-template-rows: 56px 48px;
     grid-template-columns: 1fr auto;
   }
-  header a {
+  header a:not(.brand) {
     grid-column: 2;
   }
   .views {
