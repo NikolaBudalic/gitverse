@@ -3,7 +3,7 @@ import { chromium, type Page } from "@playwright/test";
 import { preview } from "vite";
 
 const viewport = { width: 1440, height: 900 };
-const url = "http://127.0.0.1:4174";
+const url = "http://127.0.0.1:4174/demo";
 const sizes = [100, 1000, 5000];
 
 async function sweep(page: Page, files: number) {
@@ -11,7 +11,12 @@ async function sweep(page: Page, files: number) {
   await page
     .getByRole("button", { name: files.toLocaleString("en-US"), exact: true })
     .click();
-  await page.locator("canvas[tabindex]").waitFor({ timeout: 10000 });
+  // Leaving the sample hides its file panel. The existing canvas already
+  // has tabindex, but resizing its backing buffer rebinds OrbitControls.
+  // At device scale 1, wait for the full viewport before starting the drag.
+  await page
+    .locator(`canvas[tabindex][width="${viewport.width}"]`)
+    .waitFor({ timeout: 10000 });
   const start = { x: viewport.width / 2, y: viewport.height / 2 };
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();

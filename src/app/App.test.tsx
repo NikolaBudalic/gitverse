@@ -10,8 +10,12 @@ test("the main landmark identifies GitVerse and links to its public repository",
   const main = within(screen.getByRole("main"));
 
   expect(
-    main.getByRole("heading", { level: 1, name: "GitVerse" }),
+    main.getByRole("heading", {
+      level: 1,
+      name: /Explore your code\.\s*Understand your universe\./,
+    }),
   ).toBeTruthy();
+  expect(main.getByText("GitVerse")).toBeTruthy();
   const link = main.getByRole("link", { name: "View project on GitHub" });
   expect(link.getAttribute("href")).toBe(
     "https://github.com/NikolaBudalic/gitverse",

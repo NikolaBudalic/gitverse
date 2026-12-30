@@ -1,6 +1,6 @@
 import type { Building } from "../domain/city";
 import type { RepositorySnapshot } from "../domain/snapshot";
-import { Icon } from "./Icon";
+import { Icon } from "../ui/Icon";
 
 interface InspectorProps {
   snapshot: RepositorySnapshot;

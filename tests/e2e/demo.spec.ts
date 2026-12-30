@@ -4,7 +4,7 @@ test("a roof selects the matching path across loads and clears the old highlight
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/demo");
   const canvas = page.locator("canvas[tabindex]");
   const details = page.getByRole("region", { name: "File details" });
   await expect(canvas).toBeVisible();
@@ -65,7 +65,7 @@ test("a roof selects the matching path across loads and clears the old highlight
 test("keyboard selection survives view changes but never crosses datasets", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/demo");
   await page.getByRole("button", { name: "File list" }).click();
   await page.getByRole("button", { name: "store.ts" }).press("Enter");
   const details = page.getByRole("region", { name: "File details" });
@@ -87,7 +87,7 @@ test("a small screen shows the file path and identifies a partial snapshot", asy
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 600 });
-  await page.goto("/");
+  await page.goto("/demo");
   const controls = page.getByLabel("Sample revision");
   const tag = page.locator(".roof-labels").getByText("config.ts");
   await expect(page.locator("canvas[tabindex]")).toBeVisible();
@@ -132,7 +132,7 @@ test("the sample inspector also works without graphics or remote requests", asyn
       value: undefined,
     });
   });
-  await page.goto("/");
+  await page.goto("/demo");
   await page.getByRole("button", { name: "lonely.ts" }).click();
   const details = page.getByRole("region", { name: "File details" });
   await expect(details.getByRole("heading", { level: 3 })).toHaveText(
@@ -149,7 +149,7 @@ test("a drag back to the same roof or a reload during a press cannot select", as
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/demo");
   await expect(page.locator(".roof-labels span:visible")).toHaveCount(5);
   const details = page.getByRole("region", { name: "File details" });
   await page.mouse.move(560, 350);
@@ -182,7 +182,7 @@ test("the small-screen inspector keeps keyboard focus visible and restores it on
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 600 });
-  await page.goto("/");
+  await page.goto("/demo");
   await page.getByRole("button", { name: "File list" }).click();
   const file = page.getByRole("button", { name: "config.ts" });
   await file.press("Enter");
