@@ -31,6 +31,33 @@ test("the text view works without WebGL and resets when the file count changes",
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(320);
 });
 
+test("the full-width benchmark canvas keeps the first drag after leaving the sample", async ({
+  page,
+}) => {
+  const width = 1440;
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto("/demo");
+  await expect(page.locator(".roof-labels span:visible")).toHaveCount(5);
+  const canvas = page.locator("canvas[tabindex]");
+  await expect(canvas).not.toHaveAttribute("width", String(width));
+  await page.getByRole("button", { name: "100", exact: true }).click();
+  await expect(canvas).toHaveAttribute("width", String(width));
+  await page.mouse.move(720, 450);
+  await page.mouse.down();
+  try {
+    const center = () =>
+      page.screenshot({ clip: { x: 600, y: 320, width: 240, height: 220 } });
+    const before = await center();
+    await page.mouse.move(810, 450, { steps: 5 });
+    await expect.poll(async () => (await center()).equals(before)).toBe(false);
+    const midway = await center();
+    await page.mouse.move(900, 450, { steps: 5 });
+    await expect.poll(async () => (await center()).equals(midway)).toBe(false);
+  } finally {
+    await page.mouse.up();
+  }
+});
+
 test("one instanced draw covers every file and camera commands redraw on demand", async ({
   page,
 }) => {
