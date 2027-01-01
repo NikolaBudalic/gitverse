@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { action, Button, Input } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
 import { CityPreview } from "./CityPreview";
-import { repositoryAddress } from "./repository";
+import { repositoryAddress } from "../../adapters/github/address";
 
 export function Home() {
   const input = useRef<HTMLInputElement>(null);
@@ -27,25 +27,29 @@ export function Home() {
             method="get"
             noValidate
             onSubmit={(event) => {
-              const field = input.current;
-              if (!field || !repositoryAddress(field.value)) {
-                event.preventDefault();
+              event.preventDefault();
+              const target = repositoryAddress(input.current?.value ?? "");
+              if (!target) {
                 setInvalid(true);
-                field?.focus();
+                input.current?.focus();
+                return;
               }
+              window.location.assign(
+                `/explore?url=${target.owner}/${target.repo}`,
+              );
             }}
           >
-            <label htmlFor="repo">GitHub repository URL</label>
+            <label htmlFor="repo">Public GitHub repository</label>
             <div className="address">
               <Icon name="github" />
               <Input
                 id="repo"
                 name="url"
                 required
-                type="url"
+                type="text"
                 inputMode="url"
                 ref={input}
-                placeholder="https://github.com/owner/repository"
+                placeholder="owner/repo or GitHub URL"
                 autoCorrect="off"
                 autoCapitalize="none"
                 autoComplete="off"
@@ -57,8 +61,8 @@ export function Home() {
             </div>
             {invalid && (
               <p id="address-error" role="alert">
-                Enter a public repository URL like
-                https://github.com/owner/repository
+                Enter owner/repo, github.com/owner/repo or
+                https://github.com/owner/repo.
               </p>
             )}
             <div className="actions">
@@ -73,7 +77,7 @@ export function Home() {
           </form>
           <p className="example">
             Try it with{" "}
-            <a href="/explore?url=https://github.com/NikolaBudalic/gitverse">
+            <a href="/explore?url=NikolaBudalic/gitverse">
               NikolaBudalic/gitverse <Icon name="arrow" />
             </a>
           </p>

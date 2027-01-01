@@ -29,7 +29,7 @@ test("keyboard navigation opens the city without any external requests", async (
   for (const control of [
     page.getByRole("link", { name: "Docs" }),
     github,
-    page.getByRole("textbox", { name: "GitHub repository URL" }),
+    page.getByRole("textbox", { name: "Public GitHub repository" }),
     page.getByRole("button", { name: "Explore Repository" }),
     demo,
   ]) {
@@ -112,12 +112,12 @@ test("invalid form values and deep links stop before any GitHub read", async ({
   await page.getByRole("button", { name: "Explore Repository" }).click();
   await expect(field).toBeFocused();
   await expect(field).toHaveAttribute("aria-invalid", "true");
-  await expect(field).toHaveAccessibleDescription(
-    /Enter a public repository URL/,
-  );
+  await expect(field).toHaveAccessibleDescription(/Enter owner\/repo/);
   await expect(page).toHaveURL("/");
   await page.goto("/explore?url=https://github.com/sample/..");
-  await expect(page.getByRole("alert")).toContainText("full HTTPS address");
+  await expect(page.getByRole("alert")).toContainText(
+    "owner/repo or a GitHub URL",
+  );
   expect(requests).toEqual([]);
 });
 
@@ -164,6 +164,7 @@ for (const truncated of [true, false]) {
     const field = page.getByRole("textbox");
     await field.fill("https://github.com/sample/counter");
     await field.press("Enter");
+    await expect(page).toHaveURL("/explore?url=sample/counter");
     await expect(
       page.getByRole("heading", { name: "sample/counter" }),
     ).toBeVisible();
