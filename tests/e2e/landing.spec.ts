@@ -1,4 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+function isExternal(url: URL) {
+  return url.hostname !== "127.0.0.1" && url.hostname !== "localhost";
+}
 
 test("keyboard navigation opens the city without any external requests", async ({
   page,
@@ -6,13 +10,10 @@ test("keyboard navigation opens the city without any external requests", async (
   const errors: string[] = [];
   const external: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.route(
-    (url) => url.hostname !== "127.0.0.1" && url.hostname !== "localhost",
-    async (route) => {
-      external.push(route.request().url());
-      await route.abort();
-    },
-  );
+  await page.route(isExternal, async (route) => {
+    external.push(route.request().url());
+    await route.abort();
+  });
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL("/");
@@ -29,7 +30,7 @@ test("keyboard navigation opens the city without any external requests", async (
   for (const control of [
     page.getByRole("link", { name: "Docs" }),
     github,
-    page.getByRole("textbox", { name: "GitHub repository URL" }),
+    page.getByRole("textbox", { name: "Public GitHub repository" }),
     page.getByRole("button", { name: "Explore Repository" }),
     demo,
   ]) {
@@ -102,31 +103,51 @@ test("invalid form values and deep links stop before any GitHub read", async ({
   page,
 }) => {
   const requests: string[] = [];
-  await page.route("https://**", async (route) => {
+  await page.route(isExternal, async (route) => {
     requests.push(route.request().url());
     await route.abort();
   });
   await page.goto("/");
   const field = page.getByRole("textbox");
-  await field.fill("https://github.com.evil.test/sample/counter");
-  await page.getByRole("button", { name: "Explore Repository" }).click();
-  await expect(field).toBeFocused();
-  await expect(field).toHaveAttribute("aria-invalid", "true");
-  await expect(field).toHaveAccessibleDescription(
-    /Enter a public repository URL/,
-  );
-  await expect(page).toHaveURL("/");
-  await page.goto("/explore?url=https://github.com/sample/..");
-  await expect(page.getByRole("alert")).toContainText("full HTTPS address");
+  for (const value of [
+    "https://github.com.evil.test/sample/counter",
+    "github.com/sample/counter/tree/main",
+    "sample/counter?ref=main",
+    "https://github.com/sample/../other/counter",
+    "git@github.com:sample/counter.git",
+    "http://github.com/sample/counter",
+  ]) {
+    await field.fill(value);
+    await expect(field).toHaveAttribute("aria-invalid", "false");
+    await page.getByRole("button", { name: "Explore Repository" }).click();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await expect(field).toHaveAccessibleDescription(/Enter owner\/repo/);
+    await expect(page).toHaveURL("/");
+  }
+  for (const query of [
+    "url=https://github.com/sample/..",
+    "url=sample%2Fcounter%252Fother",
+    "url=sample/counter&url=other/project",
+  ]) {
+    await page.goto("/explore?" + query);
+    await expect(page.getByRole("alert")).toContainText(
+      "owner/repo or a GitHub URL",
+    );
+  }
   expect(requests).toEqual([]);
 });
 
-for (const truncated of [true, false]) {
-  test(`a public URL previews only metadata and reports the ${truncated ? "partial tree" : "request limit"}`, async ({
+for (const [address, outcome] of [
+  ["sample/counter", "complete"],
+  ["github.com/sample/counter.git", "partial"],
+  ["https://github.com/sample/counter.git/", "limited"],
+] as const) {
+  test(`${address} reaches the same pinned metadata endpoints (${outcome})`, async ({
     page,
   }) => {
     const paths: string[] = [];
-    const base = "/repos/sample/counter";
+    const base = "https://api.github.com/repos/sample/counter";
     const tree = "b".repeat(40);
     const replies = [
       { full_name: "sample/counter", private: false, default_branch: "main" },
@@ -136,7 +157,7 @@ for (const truncated of [true, false]) {
       },
       {
         sha: tree,
-        truncated,
+        truncated: outcome === "partial",
         tree: [
           {
             type: "blob",
@@ -148,13 +169,13 @@ for (const truncated of [true, false]) {
         ],
       },
     ];
-    await page.route("https://api.github.com/**", async (route) => {
-      const url = new URL(route.request().url());
-      paths.push(url.pathname + url.search);
+    await page.route(isExternal, async (route) => {
+      paths.push(route.request().url());
       await route.fulfill({
         json: replies[paths.length - 1],
         headers: {
-          "x-ratelimit-remaining": paths.length === 3 ? "10" : "59",
+          "x-ratelimit-remaining":
+            outcome === "limited" && paths.length === 3 ? "10" : "59",
           "access-control-allow-origin": "*",
           "access-control-expose-headers": "x-ratelimit-remaining",
         },
@@ -162,19 +183,23 @@ for (const truncated of [true, false]) {
     });
     await page.goto("/");
     const field = page.getByRole("textbox");
-    await field.fill("https://github.com/sample/counter");
+    await field.fill(address);
     await field.press("Enter");
+    await expect(page).toHaveURL("/explore?url=sample/counter");
     await expect(
       page.getByRole("heading", { name: "sample/counter" }),
     ).toBeVisible();
     await expect(page.getByText("aaaaaaa")).toBeVisible();
-    if (truncated) {
+    if (outcome === "partial") {
       await expect(page.getByText("At least 1")).toBeVisible();
       await expect(
         page.getByText("Partial tree.", { exact: false }),
       ).toBeVisible();
-    } else {
+    } else if (outcome === "limited") {
       await expect(page.getByText(/GitVerse can use 0 more/)).toBeVisible();
+    } else {
+      await expect(page.getByText("123", { exact: true })).toBeVisible();
+      await expect(page.locator(".notice")).toHaveCount(0);
     }
     expect(paths).toEqual([
       base,
@@ -183,11 +208,9 @@ for (const truncated of [true, false]) {
     ]);
   });
 }
-test("the example link reports GitHub failure without automatic retries", async ({
-  page,
-}) => {
+async function mockMissingRepository(page: Page) {
   const requests: string[] = [];
-  await page.route("https://api.github.com/**", async (route) => {
+  await page.route(isExternal, async (route) => {
     requests.push(route.request().url());
     await route.fulfill({
       status: 404,
@@ -195,6 +218,23 @@ test("the example link reports GitHub failure without automatic retries", async 
       headers: { "access-control-allow-origin": "*" },
     });
   });
+  return requests;
+}
+
+test("a saved HTTPS link still opens the same repository", async ({ page }) => {
+  const requests = await mockMissingRepository(page);
+  const query = new URLSearchParams({
+    url: "https://github.com/sample/counter",
+  });
+  await page.goto("/explore?" + query.toString());
+  await expect(page.getByRole("alert")).toContainText("Repository not found");
+  expect(requests).toEqual(["https://api.github.com/repos/sample/counter"]);
+});
+
+test("the example link reports GitHub failure without automatic retries", async ({
+  page,
+}) => {
+  const requests = await mockMissingRepository(page);
   await page.goto("/");
   await page.getByRole("link", { name: "NikolaBudalic/gitverse" }).click();
   await expect(page.getByRole("alert")).toContainText("Repository not found");

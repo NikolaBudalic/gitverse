@@ -1,4 +1,5 @@
 import { request } from "@octokit/request";
+import type { RepositoryName } from "./address";
 import { z } from "zod";
 import type { Revision } from "../../domain/snapshot";
 import {
@@ -101,7 +102,7 @@ function failureKind(status: number, quota: Quota, body: unknown): Failure {
 
 /** Resolve a public default branch without fetching any file contents. */
 export async function resolvePublicRepository(
-  repository: { owner: string; repo: string },
+  repository: RepositoryName,
   {
     transport = fetch,
     signal = AbortSignal.timeout(30_000),

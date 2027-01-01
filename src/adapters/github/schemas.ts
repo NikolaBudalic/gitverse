@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isRepositoryName } from "./address";
 
 const sha = z.string().regex(/^[a-f0-9]{40}$/);
 const relativePath = z
@@ -12,13 +13,9 @@ const relativePath = z
         .every((part) => part !== "" && part !== "." && part !== ".."),
   );
 
-export const repositoryName = z.object({
-  owner: z.string().regex(/^[a-zA-Z0-9-]+$/),
-  repo: z
-    .string()
-    .regex(/^[a-zA-Z0-9._-]+$/)
-    .refine((name) => name !== "." && name !== ".."),
-});
+export const repositoryName = z
+  .object({ owner: z.string(), repo: z.string() })
+  .refine(isRepositoryName);
 
 export const metadata = z.object({
   full_name: z.string().min(1),

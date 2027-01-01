@@ -94,16 +94,23 @@ test("a moving branch cannot change the pinned revision or trigger a content rea
   });
 });
 
-test("validates the repository name before sending a request", async () => {
-  const transport = responses();
-  await expect(
-    resolvePublicRepository(
-      { owner: "demo", repo: "../secret" },
-      { transport },
-    ),
-  ).rejects.toMatchObject({ kind: "invalid-request" });
-  expect(transport).not.toHaveBeenCalled();
-});
+test.each([
+  { owner: "demo", repo: "../secret" },
+  { owner: "demo/other", repo: "counter" },
+  { owner: "demo", repo: "counter.git" },
+  { owner: "demo", repo: "counter%2Fother" },
+  { owner: "demo", repo: "counter?ref=main" },
+  { owner: "https://github.com/demo", repo: "counter" },
+])(
+  "rejects unvalidated segments %j before sending a request",
+  async (input) => {
+    const transport = responses();
+    await expect(
+      resolvePublicRepository(input, { transport }),
+    ).rejects.toMatchObject({ kind: "invalid-request", requests: 0 });
+    expect(transport).not.toHaveBeenCalled();
+  },
+);
 
 test.each([
   { step: "metadata", data: [{ ...metadata, private: true }] },

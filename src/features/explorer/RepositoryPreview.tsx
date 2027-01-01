@@ -4,12 +4,12 @@ import {
   resolvePublicRepository,
   type RepositoryPreview as Preview,
 } from "../../adapters/github/resolve";
-import { repositoryAddress } from "../home/repository";
+import { repositoryAddress } from "../../adapters/github/address";
 import { action, Button } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
 
 const failures: Record<GitHubReadError["kind"], string> = {
-  "invalid-request": "Check the repository URL.",
+  "invalid-request": "Check the repository address.",
   "invalid-response": "GitHub returned unexpected repository data.",
   quota:
     "GitHub’s request limit was reached. Try again after the limit resets.",
@@ -127,9 +127,9 @@ function ReadRepository({ owner, repo }: { owner: string; repo: string }) {
 }
 
 export default function RepositoryPreview() {
-  const target = repositoryAddress(
-    new URLSearchParams(window.location.search).get("url") ?? "",
-  );
+  const addresses = new URLSearchParams(window.location.search).getAll("url");
+  const target =
+    addresses.length === 1 ? repositoryAddress(addresses[0] ?? "") : null;
   return (
     <section className="repository-preview">
       <p className="kicker">Repository preview</p>
@@ -139,7 +139,7 @@ export default function RepositoryPreview() {
         <>
           <h1>Check the repository URL</h1>
           <p role="alert">
-            Use the full HTTPS address of a public GitHub repository.
+            Use owner/repo or a GitHub URL for one public repository.
           </p>
           <a href="/" className={action()}>
             Back to home
