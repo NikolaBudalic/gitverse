@@ -1,6 +1,6 @@
 import type { TreeEntry } from "./schemas";
 
-const maxRequests = 35;
+export const maxRequests = 35;
 const reserve = 10;
 const maxSourceBytes = 256 * 1024;
 const maxTotalBytes = 8 * 1024 * 1024;

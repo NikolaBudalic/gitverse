@@ -11,6 +11,7 @@ import { Icon } from "../../ui/Icon";
 const failures: Record<GitHubReadError["kind"], string> = {
   "invalid-request": "Check the repository address.",
   "invalid-response": "GitHub returned unexpected repository data.",
+  budget: "This import has used its request budget.",
   quota:
     "GitHub’s request limit was reached. Try again after the limit resets.",
   "unknown-quota":

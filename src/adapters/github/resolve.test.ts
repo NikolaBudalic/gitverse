@@ -1,5 +1,9 @@
 import { expect, test, vi } from "vitest";
-import { resolvePublicRepository } from "./resolve";
+import {
+  createRepositoryReader,
+  resolvePublicRepository,
+  type Progress,
+} from "./resolve";
 
 const target = { owner: "demo", repo: "counter" };
 const metadata = {
@@ -305,4 +309,183 @@ test("ignores a late response after cancellation and sends no further requests",
     name: "AbortError",
   });
   expect(transport).toHaveBeenCalledTimes(1);
+});
+
+test("the default loads without listing branches and a slash branch pins its own tree", async () => {
+  const page = json([{ name: "release/v1" }, { name: "feature/UI/next" }]);
+  page.headers.set("link", '<https://example.test/other>; rel="next"');
+  const nextSha = "d".repeat(40);
+  const nextTree = "e".repeat(40);
+  const transport = responses(
+    json(metadata),
+    json(branch),
+    json(tree),
+    page,
+    json([{ name: "old" }]),
+    json({
+      name: "feature/UI/next",
+      commit: { sha: nextSha, commit: { tree: { sha: nextTree } } },
+    }),
+    json({ ...tree, sha: nextTree }),
+  );
+  const reader = createRepositoryReader(target, transport);
+  const steps: Progress[] = [];
+  const first = await reader.preview({
+    onProgress: (progress) => steps.push(progress),
+  });
+  expect(first.branchName).toBe(metadata.default_branch);
+  expect(steps).toEqual([
+    { step: "metadata" },
+    { step: "branch", name: "release/v1" },
+    { step: "tree", name: "release/v1", commit: commitSha },
+  ]);
+  expect(transport).toHaveBeenCalledTimes(3);
+  expect(await reader.listBranches(1)).toEqual({
+    names: ["release/v1", "feature/UI/next"],
+    nextPage: 2,
+  });
+  expect(await reader.listBranches(2)).toEqual({
+    names: ["old"],
+    nextPage: undefined,
+  });
+  const preview = await reader.preview({ branchName: "feature/UI/next" });
+  expect(preview).toMatchObject({
+    branchName: "feature/UI/next",
+    defaultBranch: "release/v1",
+    revision: { id: nextSha },
+    treeSha: nextTree,
+    requests: 7,
+    estimate: { availableRequests: 28 },
+  });
+  const base = "https://api.github.com/repos/demo/counter";
+  expect(transport.mock.calls.slice(3).map(([url]) => url)).toEqual([
+    base + "/branches?per_page=30&page=1",
+    base + "/branches?per_page=30&page=2",
+    base + "/branches/feature%2FUI%2Fnext",
+    base + "/git/trees/" + nextTree + "?recursive=1",
+  ]);
+});
+
+test.each([
+  "",
+  "..",
+  "a/../b",
+  "refs//x",
+  "a.lock/b",
+  "a?b",
+  "a b",
+  "@{1}",
+  "a\\b",
+  "x[1]",
+  "x.",
+])("rejects an invalid selection %j before the first request", async (name) => {
+  const transport = responses();
+  await expect(
+    resolvePublicRepository(target, { transport, branchName: name }),
+  ).rejects.toMatchObject({ kind: "invalid-request", step: "branch" });
+  expect(transport).not.toHaveBeenCalled();
+});
+
+test("a malformed branch page cannot supply a ref and the import budget covers pagination", async () => {
+  const transport = responses(
+    json(metadata),
+    json(branch),
+    json(tree),
+    json([{ name: "../main" }]),
+    ...Array.from({ length: 31 }, () => json([{ name: "next" }])),
+  );
+  const reader = createRepositoryReader(target, transport);
+  await reader.preview();
+  await expect(reader.listBranches(0)).rejects.toMatchObject({
+    kind: "invalid-request",
+  });
+  await expect(reader.listBranches(1)).rejects.toMatchObject({
+    kind: "invalid-response",
+    step: "branches",
+  });
+  for (let page = 1; page <= 31; page++) await reader.listBranches(page);
+  await expect(reader.preview({ branchName: "next" })).rejects.toMatchObject({
+    kind: "budget",
+    requests: 35,
+  });
+  expect(transport).toHaveBeenCalledTimes(35);
+});
+
+test("a missing default ref on a zero-size repository is only empty if there are no branches", async () => {
+  for (const names of [[], [{ name: "main" }]]) {
+    const transport = responses(
+      json({ ...metadata, size: 0 }),
+      json({ message: "Branch not found" }, 57, 404),
+      json(names),
+    );
+    await expect(
+      resolvePublicRepository(target, { transport }),
+    ).rejects.toMatchObject({ kind: names.length ? "not-found" : "empty" });
+    expect(transport).toHaveBeenCalledTimes(3);
+  }
+});
+
+test("an aborted branch cannot consume the next tree read or change the quota", async () => {
+  const controller = new AbortController();
+  const transport = responses(json(metadata), json(branch), json(tree));
+  const reader = createRepositoryReader(target, transport);
+  await reader.preview();
+  let complete: (response: Response) => void = () => {
+    throw Error("No pending response");
+  };
+  transport
+    .mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          complete = resolve;
+        }),
+    )
+    .mockResolvedValueOnce(json({ ...branch, name: "fast" }, 52))
+    .mockResolvedValueOnce(json(tree, 51));
+  const previous = reader.preview({
+    branchName: "slow",
+    signal: controller.signal,
+  });
+  await vi.waitFor(() => expect(transport).toHaveBeenCalledTimes(4));
+  controller.abort();
+  const latest = await reader.preview({ branchName: "fast" });
+  complete(json({ ...branch, name: "slow" }, 1));
+  await expect(previous).rejects.toMatchObject({ name: "AbortError" });
+  expect(latest.branchName).toBe("fast");
+  expect(reader.usage).toMatchObject({ requests: 6, available: 29 });
+  expect(transport).toHaveBeenCalledTimes(6);
+});
+
+test("a manual retry of a failed tree stays on the original commit", async () => {
+  const transport = responses(
+    json(metadata),
+    json(branch),
+    json({ message: "Unavailable" }, 55, 503),
+    json(tree),
+  );
+  const reader = createRepositoryReader(target, transport);
+  await expect(reader.preview()).rejects.toMatchObject({
+    step: "tree",
+    kind: "http",
+  });
+  const result = await reader.preview();
+  expect(result.revision.id).toBe(commitSha);
+  expect(transport.mock.calls[3]?.[0]).toBe(transport.mock.calls[2]?.[0]);
+  expect(transport).toHaveBeenCalledTimes(4);
+});
+
+test("a rate response blocks immediate branch paging retries", async () => {
+  const limited = json({ message: "Slow down" }, 32, 429);
+  limited.headers.set("retry-after", "45");
+  const transport = responses(
+    json(metadata),
+    json(branch),
+    json(tree),
+    limited,
+  );
+  const reader = createRepositoryReader(target, transport);
+  await reader.preview();
+  await expect(reader.listBranches(1)).rejects.toMatchObject({ kind: "quota" });
+  await expect(reader.listBranches(1)).rejects.toMatchObject({ kind: "quota" });
+  expect(transport).toHaveBeenCalledTimes(4);
 });
