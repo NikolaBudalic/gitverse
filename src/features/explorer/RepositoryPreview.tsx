@@ -1,37 +1,74 @@
-import { useEffect, useState } from "react";
 import {
   GitHubReadError,
-  resolvePublicRepository,
+  type Progress,
   type RepositoryPreview as Preview,
 } from "../../adapters/github/resolve";
-import { repositoryAddress } from "../../adapters/github/address";
+import {
+  repositoryAddress,
+  type RepositoryName,
+} from "../../adapters/github/address";
+import { exceedsSizeLimits } from "../../adapters/github/budget";
 import { action, Button } from "../../ui/controls";
 import { Icon } from "../../ui/Icon";
+import { useRepository } from "./useRepository";
+import { BranchPicker } from "./BranchPicker";
+import { Recovery } from "./Recovery";
+import "./explorer.css";
 
-const failures: Record<GitHubReadError["kind"], string> = {
-  "invalid-request": "Check the repository address.",
-  "invalid-response": "GitHub returned unexpected repository data.",
-  budget: "This import has used its request budget.",
-  quota:
-    "GitHub’s request limit was reached. Try again after the limit resets.",
-  "unknown-quota":
-    "GitHub did not report the remaining request limit. The preview stopped.",
-  "not-found":
-    "Repository not found. Check the URL and make sure the repository is public.",
-  denied: "GitHub denied access. Only public repositories are supported.",
-  empty: "This repository has no commits to preview.",
-  network: "Could not reach GitHub. Check your connection and try again.",
-  http: "GitHub could not complete the preview. Please try again later.",
-};
-
-function Result({ data }: { data: Preview }) {
-  const { revision, defaultBranch, estimate, treeTruncated } = data;
+function Loading({
+  progress,
+  cancel,
+}: {
+  progress: Progress;
+  cancel: () => void;
+}) {
+  const step =
+    progress.step === "metadata" ? 1 : progress.step === "branch" ? 2 : 3;
   return (
-    <>
-      <p role="status">
-        Default branch <strong>{defaultBranch}</strong> · Commit{" "}
-        <code>{revision.id.slice(0, 7)}</code>
-      </p>
+    <div className="read-state">
+      <div>
+        <p role="status">
+          {progress.step === "metadata"
+            ? "Checking public repository…"
+            : progress.step === "branch"
+              ? `Resolving ${progress.name}…`
+              : `Reading file tree at ${progress.commit.slice(0, 7)}…`}
+        </p>
+        <progress max="3" value={step} aria-label="Import step" />
+      </div>
+      <Button variant="outline" onClick={cancel}>
+        Cancel
+      </Button>
+    </div>
+  );
+}
+
+function Result({
+  data,
+  previous,
+  usage,
+}: {
+  data: Preview;
+  previous: boolean;
+  usage: ReturnType<typeof useRepository>["usage"];
+}) {
+  const { revision, branchName, treeTruncated, estimate } = data;
+  const { available, requests } = usage;
+  return (
+    <div className="snapshot">
+      <div className="revision">
+        <p role="status">
+          {previous ? "Previous preview" : "Pinned revision"} ·{" "}
+          <bdi>{branchName}</bdi>
+        </p>
+        <a
+          href={`https://github.com/${revision.repository}/commit/${revision.id}`}
+          title={revision.id}
+        >
+          Commit <code>{revision.id.slice(0, 7)}</code>
+          <Icon name="out" />
+        </a>
+      </div>
       <dl>
         <div>
           <dt>Source files</dt>
@@ -46,79 +83,80 @@ function Result({ data }: { data: Preview }) {
         </div>
         <div>
           <dt>GitHub requests used</dt>
-          <dd>{data.requests}</dd>
+          <dd>{requests}</dd>
         </div>
       </dl>
-      {treeTruncated && (
+      {treeTruncated ? (
         <p className="notice">Partial tree. GitHub omitted some entries.</p>
-      )}
-      {!treeTruncated && !estimate.canFetchAll && (
+      ) : estimate.blobRequests > available ? (
         <p className="notice">
-          {estimate.blobRequests > estimate.availableRequests
-            ? `Reading all sources would take ${estimate.blobRequests} more ${estimate.blobRequests === 1 ? "request" : "requests"}. GitVerse can use ${estimate.availableRequests} more for this import.`
-            : estimate.unknownSizeBlobs > 0
+          Reading all sources would take {estimate.blobRequests} more{" "}
+          {estimate.blobRequests === 1 ? "request" : "requests"}. GitVerse can
+          use {available} more for this import.
+        </p>
+      ) : (
+        (estimate.unknownSizeBlobs > 0 || exceedsSizeLimits(estimate)) && (
+          <p className="notice">
+            {estimate.unknownSizeBlobs > 0
               ? "GitHub omitted some file sizes. The full download size is unknown."
               : "The source files exceed the download size limits."}
-        </p>
+          </p>
+        )
       )}
-      <p>
-        Counts cover eligible JS, JSX, TS and TSX files. This preview reads
-        metadata only. No file contents were downloaded.
+      <p className="scope">
+        Counts cover JS, JSX, TS and TSX files. This preview reads metadata
+        only. No file contents were downloaded.
       </p>
-    </>
+    </div>
   );
 }
 
-function ReadRepository({ owner, repo }: { owner: string; repo: string }) {
-  const [result, setResult] = useState<Preview | string | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    // A deferred start lets a discarded Strict Mode mount cancel before its first request.
-    const timer = window.setTimeout(() => {
-      const signal = AbortSignal.any([
-        controller.signal,
-        AbortSignal.timeout(30000),
-      ]);
-      void resolvePublicRepository({ owner, repo }, { signal })
-        .then((data) => {
-          if (!controller.signal.aborted) setResult(data);
-        })
-        .catch((error: unknown) => {
-          if (!controller.signal.aborted)
-            setResult(
-              signal.aborted
-                ? "The preview timed out. Please try again."
-                : error instanceof GitHubReadError
-                  ? failures[error.kind]
-                  : failures.network,
-            );
-        });
-    }, 0);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [owner, repo]);
+function ReadRepository({ target }: { target: RepositoryName }) {
+  const state = useRepository(target);
+  const {
+    loading,
+    cancelled,
+    error,
+    visible,
+    previous,
+    pages,
+    progress,
+    cancel,
+    retry,
+    usage,
+  } = state;
+  const empty = error instanceof GitHubReadError && error.kind === "empty";
   return (
     <>
       <h1>
-        {owner}/{repo}
+        {target.owner}/{target.repo}
       </h1>
-      {result === null ? (
-        <p role="status">Reading public repository metadata…</p>
-      ) : typeof result === "string" ? (
-        <p role="alert">{result}</p>
+      {state.defaultBranch && !empty && <BranchPicker state={state} />}
+      {loading ? (
+        <Loading progress={progress} cancel={cancel} />
+      ) : cancelled ? (
+        <div className="read-state">
+          <p role="status">Preview cancelled.</p>
+          <Button variant="outline" onClick={retry} disabled={pages.loading}>
+            Retry
+          </Button>
+        </div>
       ) : (
-        <Result data={result} />
+        error && (
+          <Recovery
+            error={error}
+            retry={retry}
+            retryAt={usage.retryAt}
+            disabled={pages.loading}
+          />
+        )
       )}
+      {visible && <Result data={visible} previous={previous} usage={usage} />}
       <div className="actions">
-        {typeof result === "string" && (
-          <Button onClick={() => window.location.reload()}>Retry</Button>
-        )}
-        <a href="/" className={action({ variant: "outline" })}>
-          {result === null ? "Cancel" : "Back to home"}
+        <a className={action({ variant: "outline" })} href="/">
+          Back to home
         </a>
-        <a href="/demo" className={action({ variant: "primary" })}>
+        <a className={action()} href="/demo">
           <Icon name="play" />
           Try Demo
         </a>
@@ -135,7 +173,10 @@ export default function RepositoryPreview() {
     <section className="repository-preview">
       <p className="kicker">Repository preview</p>
       {target ? (
-        <ReadRepository {...target} />
+        <ReadRepository
+          key={target.owner + "/" + target.repo}
+          target={target}
+        />
       ) : (
         <>
           <h1>Check the repository URL</h1>

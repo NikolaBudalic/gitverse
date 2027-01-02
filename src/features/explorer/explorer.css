@@ -1,0 +1,205 @@
+.repository-preview {
+  grid-template-columns: minmax(0, 1fr);
+  margin-block: clamp(40px, 8vh, 100px);
+  gap: 20px;
+}
+.repository-preview h1 {
+  margin-top: -10px;
+}
+.snapshot,
+.branch-picker,
+.read-state,
+.recovery {
+  width: 100%;
+  min-width: 0;
+}
+.snapshot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.scope,
+.revision,
+.branch-count {
+  font-size: 14px;
+}
+.revision,
+.read-state,
+.recovery,
+.branch-footer {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.revision {
+  gap: 4px;
+}
+.revision a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  color: var(--color-primary);
+}
+.revision a:hover {
+  text-decoration: underline;
+}
+.revision code,
+.branch-picker bdi,
+.revision bdi {
+  font:
+    15px ui-monospace,
+    Consolas,
+    monospace;
+}
+.revision bdi {
+  color: var(--color-foreground);
+}
+.branch-trigger,
+.branch-options button {
+  width: 100%;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  color: var(--color-secondary);
+  font-size: 14px;
+}
+.branch-trigger {
+  background: var(--color-panel);
+  border: 1px solid var(--color-stroke);
+  border-radius: var(--radius-control);
+  min-height: 54px;
+}
+.branch-picker svg {
+  flex: none;
+  color: var(--color-primary);
+}
+.branch-picker bdi {
+  min-width: 0;
+  color: var(--color-foreground);
+  overflow-wrap: anywhere;
+}
+.branch-picker svg:last-child {
+  margin-left: auto;
+}
+.branch-trigger:hover:enabled,
+.branch-trigger[aria-expanded="true"] {
+  border-color: var(--color-primary);
+}
+.branch-trigger[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.default-tag {
+  color: #cdbbff;
+  background: #30264f;
+  font-weight: 600;
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 6px;
+}
+#branch-list {
+  margin-top: 8px;
+  background: var(--color-panel);
+  border: 1px solid var(--color-stroke);
+  border-radius: var(--radius-control);
+  padding: 6px;
+}
+.branch-options {
+  max-height: min(40vh, 284px);
+  overflow-y: auto;
+  padding: 4px;
+}
+.branch-options button {
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.branch-options button:focus-visible {
+  outline-offset: -3px;
+}
+.branch-options button:hover,
+.branch-options button[aria-pressed="true"] {
+  background: #28243e;
+}
+.branch-count,
+.branch-footer,
+.branch-picker .recovery {
+  padding: 8px 14px;
+}
+.branch-count {
+  border-top: 1px solid var(--color-stroke);
+}
+.more-branches {
+  width: 100%;
+  margin-top: 6px;
+}
+.read-state,
+.recovery {
+  border: 1px solid var(--color-stroke);
+  border-radius: var(--radius-control);
+  padding: 16px;
+  background: var(--color-panel);
+}
+.read-state > div,
+.recovery p {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.read-state progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  margin-top: 8px;
+  accent-color: var(--color-primary);
+}
+@media (max-width: 520px) {
+  .repository-preview {
+    margin-block: 32px;
+    gap: 16px;
+  }
+  .branch-trigger,
+  .branch-options button {
+    padding-inline: 10px;
+    gap: 8px;
+  }
+  .branch-trigger > span:first-of-type {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .repository-preview dl {
+    gap: 12px;
+    padding-block: 16px;
+  }
+  .repository-preview dl div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .repository-preview dd {
+    margin: 0;
+    font-size: 20px;
+  }
+  .snapshot {
+    gap: 12px;
+  }
+  .revision {
+    column-gap: 12px;
+  }
+  .read-state > div,
+  .recovery p {
+    flex-basis: 160px;
+  }
+  .repository-preview .actions {
+    gap: 8px;
+  }
+  .repository-preview .actions a {
+    padding-inline: 14px;
+  }
+}

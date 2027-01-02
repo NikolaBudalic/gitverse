@@ -5,7 +5,7 @@
 [The GitHub adapter](../../src/adapters/github/resolve.ts) takes an owner and repository name. Its default transport makes anonymous GET requests through Octokit. Tests inject a transport that returns synthetic HTTP responses. The adapter uses fixed GitHub routes, omits credentials, rejects redirects and checks each response with Zod.
 
 1. Read [repository metadata](https://docs.github.com/en/rest/repos/repos#get-a-repository) and require a public repository matching the requested name.
-2. Read the [default branch](https://docs.github.com/en/rest/branches/branches#get-a-branch) once. Keep its commit SHA as the revision ID and the commit's root tree SHA as the lookup key.
+2. Read the [selected branch](https://docs.github.com/en/rest/branches/branches#get-a-branch) once, starting with the default. Keep its commit SHA as the revision ID and the commit's root tree SHA as the lookup key.
 3. Read the [recursive tree](https://docs.github.com/en/rest/git/trees#get-a-tree) by that tree SHA and require a matching response. Return the tree, truncation flag, quota and estimate. Stop before reading any file contents.
 
 A second lookup by branch name could mix revisions after a push. Fetching a separate commit would take another request. Revisit the three-call approach if the branch response stops including the root tree SHA.
@@ -17,6 +17,14 @@ Only regular and executable JS, JSX, TS and TSX files are candidates. Multiple p
 The available count is the smaller of 35 minus calls already made and the [reported remaining quota](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) minus a reserve of 10, floored at zero. The initial metadata response supplies the first quota reading. Missing or malformed remaining counts stop further requests. A rate response stops the attempt without retry. Reset times use Unix seconds and retry delays use seconds.
 
 A truncated tree gives a lower bound for the visible subset. Truncation, unknown sizes, a source over 256 KiB, more than 8 MiB in total or insufficient requests prevent an all-files estimate from passing. A positive estimate never starts a download.
+
+## Interactive previews
+
+The first preview normally takes three requests. Opening the picker loads one [page of up to 30 branch names](https://docs.github.com/en/rest/branches/branches?apiVersion=2026-03-10#list-branches). Use the [pagination header](https://docs.github.com/en/rest/using-the-rest-api/using-pagination-in-the-rest-api) only to detect another page. Increment the page number on the fixed route when the user asks for more. Keep the default branch first and suppress duplicates across pages. An empty repository can advertise a missing default branch. If the reported size is zero and that branch returns 404, check for an empty branch list before reporting an empty repository.
+
+Each switch normally costs two requests because the reader retains validated repository metadata. A failed or cancelled tree read keeps the commit and root tree for a one-request retry. Selecting a different branch discards that pin. Count every issued request, including cancelled ones, against the same import budget.
+
+The [preview hook](../../src/features/explorer/useRepository.ts) uses TanStack Query for cancellation and pagination. It adds a dependency to the lazy preview bundle and keeps the cache local to one import. Each selection has a distinct query key, even when returning to a previously selected branch. Disable background refresh and automatic retries to keep requests predictable. Revisit cache lifetime if a future screen needs to share a revision.
 
 ## Observed public budget
 

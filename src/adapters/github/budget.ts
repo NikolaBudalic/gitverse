@@ -29,6 +29,12 @@ export interface ContentEstimate {
   readonly canFetchAll: boolean;
 }
 
+export function exceedsSizeLimits(
+  estimate: Pick<ContentEstimate, "oversizedBlobs" | "knownBytes">,
+) {
+  return estimate.oversizedBlobs > 0 || estimate.knownBytes > maxTotalBytes;
+}
+
 /** Cost of reading each distinct candidate blob once, before any content reads. */
 export function estimateContents(
   entries: readonly TreeEntry[],
@@ -70,8 +76,7 @@ export function estimateContents(
     canFetchAll:
       !truncated &&
       unknownSizeBlobs === 0 &&
-      oversizedBlobs === 0 &&
-      sizes.size <= available &&
-      knownBytes <= maxTotalBytes,
+      !exceedsSizeLimits({ oversizedBlobs, knownBytes }) &&
+      sizes.size <= available,
   };
 }
