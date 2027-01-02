@@ -24,8 +24,12 @@ For the browser smoke test, run `pnpm exec playwright install --only-shell chrom
 
 Open the local URL printed by Vite. The home page illustrates three sample files. Select a file label to see its direct imports. The illustration needs no WebGL.
 
-- **Explore Repository** accepts `NikolaBudalic/gitverse`, `github.com/NikolaBudalic/gitverse` or `https://github.com/NikolaBudalic/gitverse`. You can add `.git`, a trailing slash or both. Use the repository root without credentials, a branch path, a query or a fragment. The `/explore` page makes up to three anonymous GitHub API reads for the default branch, pinned revision and tree. It reports source counts and warns if GitHub returns a partial tree. It does not download source files or build a city for that URL.
+- **Explore Repository** accepts `NikolaBudalic/gitverse`, `github.com/NikolaBudalic/gitverse` or `https://github.com/NikolaBudalic/gitverse`. You can add `.git`, a trailing slash or both. Use the repository root without credentials, a branch path, a query or a fragment. The `/explore` page opens the default branch, counts source files and flags incomplete trees. It reads public metadata only. It does not download source files or build a city for that URL.
 - **Try Demo** opens the built-in `demo/counter` project at `/demo` without contacting GitHub. The 3D renderer loads only when this view needs it. Use the GitVerse logo to go home.
+
+**In the repository preview** — Open **Branch** to load the first page. Choose **Load more branches** if available, or press Escape to close the list. Select a branch and follow the **Commit** link to see the exact revision behind the counts. While a new selection loads, the last successful result is labelled **Previous preview**.
+
+**Cancel** stops a pending read. **Retry** uses the same commit if the tree read was interrupted. Opening the list, switching branches and retrying all draw from the same [request budget](docs/decisions/0002-public-revision-budget.md).
 
 **In the demo** — Click a building or choose a path in **File list**. For example, `config.ts` imports `store.ts` and is imported by `store.ts` and `view.ts`. The inspector shows direct relationships only. Press Escape or use the close button to clear the selection.
 

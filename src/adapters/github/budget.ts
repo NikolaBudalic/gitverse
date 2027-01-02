@@ -1,6 +1,6 @@
 import type { TreeEntry } from "./schemas";
 
-const maxRequests = 35;
+export const maxRequests = 35;
 const reserve = 10;
 const maxSourceBytes = 256 * 1024;
 const maxTotalBytes = 8 * 1024 * 1024;
@@ -27,6 +27,12 @@ export interface ContentEstimate {
   readonly unknownSizeBlobs: number;
   readonly oversizedBlobs: number;
   readonly canFetchAll: boolean;
+}
+
+export function exceedsSizeLimits(
+  estimate: Pick<ContentEstimate, "oversizedBlobs" | "knownBytes">,
+) {
+  return estimate.oversizedBlobs > 0 || estimate.knownBytes > maxTotalBytes;
 }
 
 /** Cost of reading each distinct candidate blob once, before any content reads. */
@@ -70,8 +76,7 @@ export function estimateContents(
     canFetchAll:
       !truncated &&
       unknownSizeBlobs === 0 &&
-      oversizedBlobs === 0 &&
-      sizes.size <= available &&
-      knownBytes <= maxTotalBytes,
+      !exceedsSizeLimits({ oversizedBlobs, knownBytes }) &&
+      sizes.size <= available,
   };
 }

@@ -17,14 +17,37 @@ export const repositoryName = z
   .object({ owner: z.string(), repo: z.string() })
   .refine(isRepositoryName);
 
+// A branch is one Git ref, even when its name contains slashes.
+export const branchName = relativePath.refine(
+  (name) =>
+    name !== "@" &&
+    !name.startsWith("-") &&
+    !name.endsWith(".") &&
+    !name.includes("..") &&
+    !name.includes("@{") &&
+    !/[ ~^:?*\\[]/.test(name) &&
+    Array.from(name).every(
+      (char) => char.charCodeAt(0) > 31 && char.charCodeAt(0) !== 127,
+    ) &&
+    name
+      .split("/")
+      .every((part) => !part.startsWith(".") && !part.endsWith(".lock")),
+);
+
+export const branchPageSize = 30;
+export const branchPage = z
+  .array(z.object({ name: branchName }))
+  .max(branchPageSize);
+
 export const metadata = z.object({
   full_name: z.string().min(1),
   private: z.literal(false),
-  default_branch: relativePath,
+  default_branch: branchName,
+  size: z.int().nonnegative().optional(),
 });
 
 export const branch = z.object({
-  name: z.string().min(1),
+  name: branchName,
   commit: z.object({
     sha,
     commit: z.object({ tree: z.object({ sha }) }),
